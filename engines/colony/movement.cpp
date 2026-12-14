@@ -430,6 +430,64 @@ void ColonyEngine::clampToWalls(Locate *p) {
 		p->xloc = MIN(p->xloc, cellMaxX - pad);
 }
 
+void ColonyEngine::clampSnoopToWalls(Locate *p) {
+	const int kWallMargin = 2;
+	const int cx = p->xindex;
+	const int cy = p->yindex;
+	const int cellMinX = cx << 8;
+	const int cellMinY = cy << 8;
+	const int cellMaxX = cellMinX + 255;
+	const int cellMaxY = cellMinY + 255;
+
+	// Snoop's 4 extreme XY hull points: snout (150,0), tail (-180,0), sides (0,+-100).
+	const uint8 ang = objWorldAng(p->ang);
+	const int32 c = _cost[ang];
+	const int32 s = _sint[ang];
+
+	const int rx[4] = {
+		(int)((150 * c) >> 7),
+		(int)((-180 * c) >> 7),
+		(int)((-100 * s) >> 7),
+		(int)((100 * s) >> 7)
+	};
+	const int ry[4] = {
+		(int)((150 * s) >> 7),
+		(int)((-180 * s) >> 7),
+		(int)((100 * c) >> 7),
+		(int)((-100 * c) >> 7)
+	};
+
+	int westPad = 0, eastPad = 0, southPad = 0, northPad = 0;
+	for (int i = 0; i < 4; i++) {
+		if (-rx[i] > westPad)
+			westPad = -rx[i];
+		if (rx[i] > eastPad)
+			eastPad = rx[i];
+		if (-ry[i] > southPad)
+			southPad = -ry[i];
+		if (ry[i] > northPad)
+			northPad = ry[i];
+	}
+
+	westPad += kWallMargin;
+	eastPad += kWallMargin;
+	southPad += kWallMargin;
+	northPad += kWallMargin;
+
+	const bool hasSouth = (wallAt(cx, cy) & 0x01) != 0;
+	const bool hasNorth = (wallAt(cx, cy + 1) & 0x01) != 0;
+	const bool hasWest = (wallAt(cx, cy) & 0x02) != 0;
+	const bool hasEast = (wallAt(cx + 1, cy) & 0x02) != 0;
+
+	const int minX = hasWest ? (cellMinX + westPad) : cellMinX;
+	const int maxX = hasEast ? (cellMaxX - eastPad) : cellMaxX;
+	p->xloc = (minX <= maxX) ? CLIP(p->xloc, minX, maxX) : (cellMinX + 128);
+
+	const int minY = hasSouth ? (cellMinY + southPad) : cellMinY;
+	const int maxY = hasNorth ? (cellMaxY - northPad) : cellMaxY;
+	p->yloc = (minY <= maxY) ? CLIP(p->yloc, minY, maxY) : (cellMinY + 128);
+}
+
 void ColonyEngine::clampToDiagonalWalls(Locate *p) {
 	// CWall/FWall diagonal fills (not in _robotArray). Object space is ang+32,
 	// as in the renderer. INITOBJ.C: cwall face at lx+ly=112 with the room

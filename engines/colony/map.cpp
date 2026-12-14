@@ -224,7 +224,9 @@ void ColonyEngine::resetObjectSlot(int slot, int type, int xloc, int yloc, uint8
 		obj.where.power[1] = basePower;
 		obj.where.power[2] = basePower;
 	}
-
+	if (type == kRobSnoop)
+		clampSnoopToWalls(&obj.where);
+		
 	const int objNum = slot + 1;
 	if (obj.where.xindex >= 0 && obj.where.xindex < 32 &&
 		obj.where.yindex >= 0 && obj.where.yindex < 32) {

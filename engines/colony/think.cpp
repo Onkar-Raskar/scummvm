@@ -520,6 +520,7 @@ void ColonyEngine::snoopThink(int num) {
 	case kOpcodeLRotate:
 		obj.where.ang = (uint8)(obj.where.ang + 7);
 		obj.where.look = obj.where.ang;
+		clampSnoopToWalls(&obj.where);
 		obj.counter--;
 		if (obj.counter <= 0) {
 			obj.opcode = kOpcodeForward;
@@ -530,6 +531,7 @@ void ColonyEngine::snoopThink(int num) {
 	case kOpcodeRRotate:
 		obj.where.ang = (uint8)(obj.where.ang - 7);
 		obj.where.look = obj.where.ang;
+		clampSnoopToWalls(&obj.where);
 		obj.counter--;
 		if (obj.counter <= 0) {
 			obj.opcode = kOpcodeForward;
@@ -589,6 +591,8 @@ void ColonyEngine::snoopThink(int num) {
 			obj.counter = _randomSource.getRandomNumber(255) & 0x0F;
 		}
 
+		clampSnoopToWalls(&obj.where);
+
 		if (obj.where.xindex >= 0 && obj.where.xindex < 32 &&
 			obj.where.yindex >= 0 && obj.where.yindex < 32)
 			_robotArray[obj.where.xindex][obj.where.yindex] = (uint8)num;
@@ -615,6 +619,7 @@ void ColonyEngine::snoopThink(int num) {
 			else
 				obj.where.ang = (uint8)(obj.where.ang - 8);
 			obj.where.look = obj.where.ang;
+			clampSnoopToWalls(&obj.where);
 			return;
 		}
 
